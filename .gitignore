@@ -1,0 +1,7 @@
+dist/
+.jupyterlite.doit.db
+_output/
+.ipynb_checkpoints
+__pycache__/
+*.py[cod]
+.DS_Store

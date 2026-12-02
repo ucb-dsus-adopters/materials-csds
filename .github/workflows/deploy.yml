@@ -1,0 +1,51 @@
+name: Build and Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install mamba
+        uses: mamba-org/setup-micromamba@v1
+        with:
+          micromamba-version: '1.5.8-0'
+          environment-file: .github/build-environment.yml
+          cache-environment: true
+
+      - name: Build the JupyterLite site
+        shell: bash -l {0}
+        run: |
+          jupyter lite build --contents lab --output-dir dist --XeusAddon.environment_file=.github/kernel-environment.yml
+          cp .github/landing/index.html dist/index.html
+          cp .github/landing/cs88-logo.png dist/cs88-logo.png
+          cp .github/landing/data88c-banner.png dist/data88c-banner.png
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
